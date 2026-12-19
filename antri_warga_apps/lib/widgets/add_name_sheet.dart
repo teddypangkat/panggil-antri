@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../controllers/queue_controller.dart';
 
-Future<void> showAddNameSheet(BuildContext context, QueueController controller) {
+Future<void> showAddNameSheet(
+  BuildContext context,
+  QueueController controller,
+) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -46,9 +49,8 @@ class _AddNameSheetState extends State<AddNameSheet> {
         children: [
           Text(
             'Tambah nama',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 12),
           TextField(
@@ -66,7 +68,9 @@ class _AddNameSheetState extends State<AddNameSheet> {
           const SizedBox(height: 8),
           FilledButton(
             onPressed: _submit,
-            style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
             child: const Text('Simpan'),
           ),
         ],
@@ -78,9 +82,8 @@ class _AddNameSheetState extends State<AddNameSheet> {
     final added = await widget.controller.addName(_name.text);
     if (!mounted) return;
     if (!added) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Nama masih kosong.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Nama masih kosong.')));
       return;
     }
     Navigator.pop(context);

@@ -1,45 +1,62 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 class LastCalledBanner extends StatelessWidget {
   const LastCalledBanner({required this.value, super.key});
 
+  /// What was called last, already formatted (e.g. "#4" or "Budi").
   final String? value;
 
   @override
   Widget build(BuildContext context) {
-    final called = value ?? 'Belum ada';
+    final called = value;
+    final headline = called == null
+        ? 'Belum ada panggilan'
+        : 'Terakhir dipanggil: $called';
     return Semantics(
-      label: 'Terakhir dipanggil: $called',
+      liveRegion: true,
+      label: headline,
+      excludeSemantics: true,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
         decoration: BoxDecoration(
-          color: const Color(0xFF2A211C),
-          borderRadius: BorderRadius.circular(20),
+          color: AppColors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.primary, width: 2),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Terakhir dipanggil',
-              style: TextStyle(
-                color: Color(0xFFF3E6D8),
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.2,
-              ),
+            const Row(
+              children: [
+                Icon(Icons.campaign, size: 18, color: AppColors.primary),
+                SizedBox(width: 6),
+                Text(
+                  'TERAKHIR DIPANGGIL',
+                  style: TextStyle(
+                    fontSize: 13,
+                    height: 18 / 13,
+                    letterSpacing: 0.2,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Text(
-              called,
+              headline,
               key: const Key('last-called-value'),
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: const Color(0xFFFFF8F1),
-                fontSize: value == null ? 32 : 40,
+                fontSize: called == null ? 24 : 32,
+                height: called == null ? 30 / 24 : 38 / 32,
+                letterSpacing: -0.25,
                 fontWeight: FontWeight.w800,
-                height: 1.05,
+                color: AppColors.onSurface,
               ),
             ),
           ],

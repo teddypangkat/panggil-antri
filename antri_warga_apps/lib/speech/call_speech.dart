@@ -37,7 +37,7 @@ String indonesianNumber(int value) {
 String callSpeech(QueueMode mode, String label) {
   if (mode == QueueMode.nomor) {
     final number = int.tryParse(label);
-    if (number != null) return 'Nomor ${indonesianNumber(number)}';
+    if (number != null) return 'Antrian Nomor ${indonesianNumber(number)}';
   }
   return 'Atas nama $label';
 }

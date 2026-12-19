@@ -3,9 +3,9 @@ enum QueueMode {
   atasNama;
 
   String get label => switch (this) {
-        QueueMode.nomor => 'Nomor',
-        QueueMode.atasNama => 'Atas Nama',
-      };
+    QueueMode.nomor => 'Nomor',
+    QueueMode.atasNama => 'Atas Nama',
+  };
 
   static QueueMode fromStorage(String? raw) {
     for (final mode in values) {

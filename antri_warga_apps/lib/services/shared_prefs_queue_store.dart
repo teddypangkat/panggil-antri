@@ -72,11 +72,10 @@ class SharedPrefsQueueStore implements QueueStore {
   }
 
   @override
-  Future<void> saveLastCalled({
-    required QueueMode mode,
-    required String? id,
-  }) {
-    final key = mode == QueueMode.nomor ? StoreKeys.lastNomor : StoreKeys.lastNama;
+  Future<void> saveLastCalled({required QueueMode mode, required String? id}) {
+    final key = mode == QueueMode.nomor
+        ? StoreKeys.lastNomor
+        : StoreKeys.lastNama;
     if (id == null || id.isEmpty) return _prefs.remove(key);
     return _prefs.setString(key, id);
   }
@@ -100,7 +99,9 @@ class SharedPrefsQueueStore implements QueueStore {
   }
 
   SubscriptionStatus _loadSubscription() {
-    final plan = SubscriptionPlan.fromStorage(_prefs.getString(StoreKeys.subPlan));
+    final plan = SubscriptionPlan.fromStorage(
+      _prefs.getString(StoreKeys.subPlan),
+    );
     final rawExpiry = _prefs.getString(StoreKeys.subExpires);
     final expiresAt = rawExpiry == null ? null : DateTime.tryParse(rawExpiry);
     return SubscriptionStatus(plan: plan, expiresAt: expiresAt);

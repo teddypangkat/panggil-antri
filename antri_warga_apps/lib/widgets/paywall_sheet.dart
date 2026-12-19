@@ -4,13 +4,18 @@ import '../controllers/queue_controller.dart';
 import '../models/billing_products.dart';
 import '../services/subscription_service.dart';
 
-Future<void> showPaywall(BuildContext context, QueueController controller) {
-  return showModalBottomSheet<void>(
+/// Resolves to true when the sheet closed because the subscription is active.
+Future<bool> showPaywall(
+  BuildContext context,
+  QueueController controller,
+) async {
+  final unlocked = await showModalBottomSheet<bool>(
     context: context,
     showDragHandle: true,
     isScrollControlled: true,
     builder: (context) => PaywallSheet(controller: controller),
   );
+  return unlocked == true;
 }
 
 class PaywallSheet extends StatefulWidget {
@@ -46,9 +51,8 @@ class _PaywallSheetState extends State<PaywallSheet> {
             children: [
               Text(
                 'Antrian besar butuh langganan',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 8),
               const Text(
@@ -74,7 +78,7 @@ class _PaywallSheetState extends State<PaywallSheet> {
                 child: const Text('Pulihkan pembelian'),
               ),
               TextButton(
-                onPressed: busy ? null : () => Navigator.pop(context),
+                onPressed: busy ? null : () => Navigator.pop(context, false),
                 child: const Text('Nanti saja'),
               ),
               if (_notice != null) ...[
@@ -92,42 +96,37 @@ class _PaywallSheetState extends State<PaywallSheet> {
   }
 
   Future<void> _buy(SubscriptionPlan plan) async {
-    final messenger = ScaffoldMessenger.of(context);
     final outcome = await widget.controller.purchase(plan);
     if (!mounted) return;
-    _showOutcome(messenger, outcome, purchase: true);
+    _showOutcome(outcome, purchase: true);
   }
 
   Future<void> _restore() async {
-    final messenger = ScaffoldMessenger.of(context);
     final outcome = await widget.controller.restorePurchases();
     if (!mounted) return;
-    _showOutcome(messenger, outcome, purchase: false);
+    _showOutcome(outcome, purchase: false);
   }
 
-  void _showOutcome(
-    ScaffoldMessengerState messenger,
-    PurchaseOutcome outcome, {
-    required bool purchase,
-  }) {
-    final message = switch (outcome) {
-      PurchaseOutcome.success => 'Langganan aktif. Rentang besar sudah terbuka.',
-      PurchaseOutcome.cancelled => null,
-      PurchaseOutcome.pending => 'Pembayaran tertunda. Langganan menyala setelah lunas.',
-      PurchaseOutcome.unavailable =>
-        'Langganan belum tersedia. Cek koneksi dan ID produk di toko.',
-      PurchaseOutcome.error => purchase
-          ? 'Pembelian gagal. Coba lagi.'
-          : 'Tidak menemukan langganan aktif.',
-    };
+  void _showOutcome(PurchaseOutcome outcome, {required bool purchase}) {
     if (!mounted) return;
     if (outcome == PurchaseOutcome.success) {
-      Navigator.pop(context);
-      if (message != null) {
-        messenger.showSnackBar(SnackBar(content: Text(message)));
-      }
+      // The caller shows the unlocked state; a SnackBar here would cover the
+      // start screen's bottom button.
+      Navigator.pop(context, true);
       return;
     }
+    final message = switch (outcome) {
+      PurchaseOutcome.success => null,
+      PurchaseOutcome.cancelled => null,
+      PurchaseOutcome.pending =>
+        'Pembayaran tertunda. Langganan menyala setelah lunas.',
+      PurchaseOutcome.unavailable =>
+        'Langganan belum tersedia. Cek koneksi dan ID produk di toko.',
+      PurchaseOutcome.error =>
+        purchase
+            ? 'Pembelian gagal. Coba lagi.'
+            : 'Tidak menemukan langganan aktif.',
+    };
     setState(() => _notice = message);
   }
 }

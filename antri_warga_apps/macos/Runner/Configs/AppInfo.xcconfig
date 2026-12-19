@@ -8,7 +8,7 @@
 PRODUCT_NAME = antri_warga_apps
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.antriWargaApps
+PRODUCT_BUNDLE_IDENTIFIER = id.jontilo.panggilAntriApp
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2026 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 id.jontilo. All rights reserved.

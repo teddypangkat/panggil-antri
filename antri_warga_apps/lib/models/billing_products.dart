@@ -1,8 +1,9 @@
-/// Store product ids. Replace these with the ids created in
-/// Play Console and App Store Connect before publishing.
+/// Store product ids. Create subscriptions with exactly these ids in
+/// Play Console (app id.jontilo.panggil_antri_app) and App Store Connect
+/// (bundle id.jontilo.panggilAntriApp).
 class BillingProducts {
-  static const monthly = 'antri_warga_premium_monthly';
-  static const yearly = 'antri_warga_premium_yearly';
+  static const monthly = 'id.jontilo.panggil_antri_app.premium_monthly';
+  static const yearly = 'id.jontilo.panggil_antri_app.premium_yearly';
 
   static const ids = <String>{monthly, yearly};
 }
@@ -12,19 +13,19 @@ enum SubscriptionPlan {
   yearly;
 
   String get productId => switch (this) {
-        SubscriptionPlan.monthly => BillingProducts.monthly,
-        SubscriptionPlan.yearly => BillingProducts.yearly,
-      };
+    SubscriptionPlan.monthly => BillingProducts.monthly,
+    SubscriptionPlan.yearly => BillingProducts.yearly,
+  };
 
   Duration get period => switch (this) {
-        SubscriptionPlan.monthly => const Duration(days: 30),
-        SubscriptionPlan.yearly => const Duration(days: 365),
-      };
+    SubscriptionPlan.monthly => const Duration(days: 30),
+    SubscriptionPlan.yearly => const Duration(days: 365),
+  };
 
   String get title => switch (this) {
-        SubscriptionPlan.monthly => 'Bulanan',
-        SubscriptionPlan.yearly => 'Tahunan',
-      };
+    SubscriptionPlan.monthly => 'Bulanan',
+    SubscriptionPlan.yearly => 'Tahunan',
+  };
 
   static SubscriptionPlan? fromStorage(String? raw) {
     for (final plan in values) {

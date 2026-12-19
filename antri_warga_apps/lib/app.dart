@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'controllers/queue_controller.dart';
-import 'screens/queue_screen.dart';
+import 'screens/start_screen.dart';
+import 'theme/app_colors.dart';
 
 class AntriApp extends StatefulWidget {
   const AntriApp({required this.controller, super.key});
@@ -12,21 +13,50 @@ class AntriApp extends StatefulWidget {
   State<AntriApp> createState() => _AntriAppState();
 }
 
-class _AntriAppState extends State<AntriApp> {
+class _AntriAppState extends State<AntriApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    widget.controller.checkVoice();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the TTS settings screen: the voice may be installed now.
+    if (state == AppLifecycleState.resumed) widget.controller.checkVoice();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    const ink = Color(0xFF2A211C);
-    const paper = Color(0xFFF6F3EE);
-    final scheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFFC45C26),
-      brightness: Brightness.light,
-    );
+    const ink = AppColors.onSurface;
+    const paper = AppColors.background;
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.primaryContainer,
+          brightness: Brightness.light,
+        ).copyWith(
+          primary: AppColors.primary,
+          onPrimary: AppColors.onPrimary,
+          primaryContainer: AppColors.secondaryContainer,
+          onPrimaryContainer: AppColors.onSecondaryContainer,
+          secondary: AppColors.secondary,
+          error: AppColors.error,
+          errorContainer: AppColors.errorContainer,
+          onErrorContainer: AppColors.onErrorContainer,
+          surface: AppColors.background,
+          onSurface: AppColors.onSurface,
+          onSurfaceVariant: AppColors.onSurfaceVariant,
+          outline: AppColors.outline,
+          outlineVariant: AppColors.outlineVariant,
+        );
 
     return MaterialApp(
       title: 'Antri Warga',
@@ -51,7 +81,7 @@ class _AntriAppState extends State<AntriApp> {
           ),
         ),
       ),
-      home: QueueScreen(controller: widget.controller),
+      home: StartScreen(controller: widget.controller),
     );
   }
 }

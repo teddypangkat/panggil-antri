@@ -88,9 +88,19 @@ class FakeSubscriptionService implements SubscriptionService {
   @override
   String? priceFor(SubscriptionPlan plan) => null;
 
+  /// When true, [purchase] activates [plan] and reports success.
+  bool purchaseSucceeds = false;
+
   @override
   Future<PurchaseOutcome> purchase(SubscriptionPlan plan) async {
-    return PurchaseOutcome.unavailable;
+    if (!purchaseSucceeds) return PurchaseOutcome.unavailable;
+    emit(
+      SubscriptionStatus(
+        plan: plan,
+        expiresAt: DateTime.now().add(plan.period),
+      ),
+    );
+    return PurchaseOutcome.success;
   }
 
   @override
@@ -106,6 +116,15 @@ class ImmediateAnnouncer implements AudioAnnouncer {
   final speeches = <String>[];
   bool succeed = true;
 
+  /// What [checkVoice] reports.
+  VoiceStatus voice = VoiceStatus.ready;
+
+  /// The `install` flag of every [openVoiceSettings] call.
+  final settingsOpened = <bool>[];
+
+  /// What [openVoiceSettings] returns.
+  bool settingsOpen = true;
+
   @override
   Future<bool?> enqueue({
     required String speech,
@@ -114,6 +133,15 @@ class ImmediateAnnouncer implements AudioAnnouncer {
     speeches.add(speech);
     await onStart();
     return succeed;
+  }
+
+  @override
+  Future<VoiceStatus> checkVoice() async => voice;
+
+  @override
+  Future<bool> openVoiceSettings({required bool install}) async {
+    settingsOpened.add(install);
+    return settingsOpen;
   }
 
   @override
@@ -140,6 +168,12 @@ class GatedAnnouncer implements AudioAnnouncer {
     });
     return started ? true : null;
   }
+
+  @override
+  Future<VoiceStatus> checkVoice() async => VoiceStatus.ready;
+
+  @override
+  Future<bool> openVoiceSettings({required bool install}) async => false;
 
   @override
   void cancelPending() => queue.cancelPending();

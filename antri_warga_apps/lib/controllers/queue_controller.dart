@@ -18,14 +18,15 @@ class QueueController extends ChangeNotifier {
     required QueueStore store,
     required SubscriptionService subscription,
     required AudioAnnouncer audio,
-  })  : _store = store,
-        _subscription = subscription,
-        _audio = audio;
+  }) : _store = store,
+       _subscription = subscription,
+       _audio = audio;
 
   final QueueStore _store;
   final SubscriptionService _subscription;
   final AudioAnnouncer _audio;
-  final StreamController<String> _messages = StreamController<String>.broadcast();
+  final StreamController<String> _messages =
+      StreamController<String>.broadcast();
 
   QueueMode _mode = QueueMode.nomor;
   QueueRange _range = QueueRange.upTo10;
@@ -39,8 +40,13 @@ class QueueController extends ChangeNotifier {
   bool _ready = false;
   bool _purchaseBusy = false;
   int _epoch = 0;
+  VoiceStatus _voice = VoiceStatus.unknown;
+  bool _disposed = false;
 
   Stream<String> get messages => _messages.stream;
+
+  /// Whether calls can be spoken in Bahasa Indonesia on this device.
+  VoiceStatus get voiceStatus => _voice;
 
   bool get isReady => _ready;
 
@@ -56,8 +62,9 @@ class QueueController extends ChangeNotifier {
 
   String? get announcingId => _announcingId;
 
-  List<QueueItem> get items =>
-      _mode == QueueMode.nomor ? _numbers : List<QueueItem>.unmodifiable(_names);
+  List<QueueItem> get items => _mode == QueueMode.nomor
+      ? _numbers
+      : List<QueueItem>.unmodifiable(_names);
 
   QueueItem? get lastCalled {
     final id = _mode == QueueMode.nomor ? _lastNomorId : _lastNamaId;
@@ -78,9 +85,13 @@ class QueueController extends ChangeNotifier {
     _lastNomorId = saved.lastNomorId;
     _lastNamaId = saved.lastNamaId;
     _numbers = numberQueue(_range);
-    await _subscription.initialize();
-    _status = _subscription.status;
     _statusSub = _subscription.changes.listen(_onSubscription);
+    try {
+      // A stuck or broken store connection must not keep the stall from
+      // opening the app; the cached entitlement is used instead.
+      await _subscription.initialize().timeout(const Duration(seconds: 8));
+    } catch (_) {}
+    _status = _subscription.status;
     await _enforcePremiumRange();
     _ready = true;
     notifyListeners();
@@ -114,14 +125,24 @@ class QueueController extends ChangeNotifier {
     final label = name.length > 40 ? name.substring(0, 40) : name;
     _names = [
       ..._names,
-      QueueItem(
-        id: 'a-${DateTime.now().microsecondsSinceEpoch}',
-        label: label,
-      ),
+      QueueItem(id: 'a-${DateTime.now().microsecondsSinceEpoch}', label: label),
     ];
     await _store.saveNames(_names);
     notifyListeners();
     return true;
+  }
+
+  /// Removes one name from the Atas Nama queue (e.g. the customer was served).
+  Future<void> removeName(String id) async {
+    final next = _names.where((item) => item.id != id).toList();
+    if (next.length == _names.length) return;
+    _names = next;
+    if (_lastNamaId == id) {
+      _lastNamaId = null;
+      await _store.saveLastCalled(mode: QueueMode.atasNama, id: null);
+    }
+    await _store.saveNames(_names);
+    notifyListeners();
   }
 
   Future<void> call(QueueItem item) async {
@@ -169,18 +190,34 @@ class QueueController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Re-checks the Indonesian voice. Run at start and whenever the app
+  /// resumes, since the user may have just installed it in Settings.
+  Future<void> checkVoice() async {
+    final status = await _audio.checkVoice();
+    if (_disposed || status == _voice) return;
+    _voice = status;
+    notifyListeners();
+  }
+
+  Future<bool> openVoiceSettings() {
+    return _audio.openVoiceSettings(
+      install: _voice == VoiceStatus.needsDownload,
+    );
+  }
+
   Future<void> refreshPrices() => _subscription.loadProducts();
 
   Future<PurchaseOutcome> purchase(SubscriptionPlan plan) {
-    return _withPurchase(_subscription.purchase(plan));
+    return _withPurchase(() => _subscription.purchase(plan));
   }
 
   Future<PurchaseOutcome> restorePurchases() {
-    return _withPurchase(_subscription.restore());
+    return _withPurchase(_subscription.restore);
   }
 
   @override
   void dispose() {
+    _disposed = true;
     _statusSub?.cancel();
     _messages.close();
     _audio.cancelPending();
@@ -189,12 +226,14 @@ class QueueController extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<PurchaseOutcome> _withPurchase(Future<PurchaseOutcome> action) async {
+  Future<PurchaseOutcome> _withPurchase(
+    Future<PurchaseOutcome> Function() action,
+  ) async {
     if (_purchaseBusy) return PurchaseOutcome.pending;
     _purchaseBusy = true;
     notifyListeners();
     try {
-      final outcome = await action;
+      final outcome = await action();
       _status = _subscription.status;
       await _enforcePremiumRange();
       return outcome;
@@ -208,6 +247,9 @@ class QueueController extends ChangeNotifier {
 
   void _onSubscription(SubscriptionStatus status) {
     _status = status;
+    // Late store events (a pending payment that clears, a renewal) must
+    // unlock or relock the range chips without another interaction.
+    if (_ready) notifyListeners();
     unawaited(_enforcePremiumRange());
   }
 

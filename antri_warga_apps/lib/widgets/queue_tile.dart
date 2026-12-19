@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_colors.dart';
+
 class QueueTile extends StatelessWidget {
   const QueueTile({
     required this.label,
@@ -10,25 +12,37 @@ class QueueTile extends StatelessWidget {
   });
 
   final String label;
+
+  /// True for the entry that was called last.
   final bool highlighted;
+
+  /// True while this entry's chime and speech are playing.
   final bool announcing;
   final VoidCallback onCall;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: highlighted ? const Color(0xFFF8E7D8) : Colors.white,
+          color: highlighted
+              ? AppColors.surfaceContainerLow
+              : AppColors.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: highlighted ? const Color(0xFFE2B08A) : const Color(0xFFE7E1D8),
+            color: highlighted ? AppColors.primary : AppColors.outlineVariant,
+            width: highlighted ? 2 : 1,
           ),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+          // Keep the row height steady when the border thickens.
+          padding: EdgeInsets.fromLTRB(
+            highlighted ? 23 : 24,
+            highlighted ? 11 : 12,
+            highlighted ? 11 : 12,
+            highlighted ? 11 : 12,
+          ),
           child: Row(
             children: [
               Expanded(
@@ -36,27 +50,38 @@ class QueueTile extends StatelessWidget {
                   label,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 26,
+                  style: TextStyle(
+                    fontSize: 24,
+                    height: 30 / 24,
+                    letterSpacing: -0.25,
                     fontWeight: FontWeight.w800,
-                    height: 1.1,
+                    color: highlighted
+                        ? AppColors.primary
+                        : AppColors.onSurface,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
               const SizedBox(width: 12),
-              FilledButton.tonalIcon(
+              FilledButton.icon(
                 onPressed: onCall,
-                icon: Icon(announcing ? Icons.graphic_eq : Icons.volume_up_rounded),
+                icon: Icon(
+                  announcing ? Icons.graphic_eq : Icons.volume_up,
+                  size: 22,
+                ),
                 label: Text(announcing ? 'Memanggil' : 'Bunyi'),
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size(124, 48),
+                  minimumSize: const Size(112, 52),
                   backgroundColor: announcing
-                      ? scheme.secondaryContainer
-                      : scheme.primaryContainer,
-                  foregroundColor: scheme.onPrimaryContainer,
+                      ? AppColors.primaryContainer
+                      : AppColors.primary,
+                  foregroundColor: AppColors.onPrimary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                   textStyle: const TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

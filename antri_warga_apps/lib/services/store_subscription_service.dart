@@ -16,7 +16,7 @@ import 'subscription_service.dart';
 /// server-side validation later. The screen only depends on [SubscriptionService].
 class StoreSubscriptionService implements SubscriptionService {
   StoreSubscriptionService(this._store, {InAppPurchase? billing})
-      : _billing = billing;
+    : _billing = billing;
 
   final QueueStore _store;
   final InAppPurchase? _billing;
@@ -144,18 +144,17 @@ class StoreSubscriptionService implements SubscriptionService {
   }
 
   String? _offerToken(GooglePlayProductDetails product) {
+    final token = product.offerToken;
+    if (token != null) return token;
     final offers = product.productDetails.subscriptionOfferDetails;
     if (offers == null || offers.isEmpty) return null;
-    final index = product.subscriptionIndex;
-    if (index != null && index >= 0 && index < offers.length) {
-      return offers[index].offerToken;
-    }
-    return offers.first.offerToken;
+    return offers.first.offerIdToken;
   }
 
   Future<bool?> _refreshAndroid() async {
     try {
-      final android = _iap.getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
+      final android = _iap
+          .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>();
       final response = await android.queryPastPurchases();
       if (response.error != null) return null;
       final owned = response.pastPurchases.where(_isOwnedSubscription).toList();
@@ -199,7 +198,8 @@ class StoreSubscriptionService implements SubscriptionService {
   }
 
   bool _isOwnedSubscription(PurchaseDetails purchase) {
-    final active = purchase.status == PurchaseStatus.purchased ||
+    final active =
+        purchase.status == PurchaseStatus.purchased ||
         purchase.status == PurchaseStatus.restored;
     return active && BillingProducts.ids.contains(purchase.productID);
   }
@@ -243,7 +243,10 @@ class StoreSubscriptionService implements SubscriptionService {
   ]) {
     final waiter = Completer<PurchaseOutcome>();
     _waiter = waiter;
-    return waiter.future.timeout(timeout, onTimeout: () => PurchaseOutcome.error);
+    return waiter.future.timeout(
+      timeout,
+      onTimeout: () => PurchaseOutcome.error,
+    );
   }
 
   void _finishWaiter(PurchaseOutcome outcome) {
