@@ -32,7 +32,9 @@ class _StartScreenState extends State<StartScreen> {
         child: ListenableBuilder(
           listenable: widget.controller,
           builder: (context, _) {
-            final isPremium = widget.controller.isPremium;
+            final controller = widget.controller;
+            final showPremiumNote =
+                controller.subscriptionsEnabled && controller.isPremium;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -52,7 +54,7 @@ class _StartScreenState extends State<StartScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Pilih jenis antrian untuk warung hari ini',
+                        'Pilih jenis antrian untuk hari ini',
                         style: text.bodyLarge?.copyWith(
                           fontWeight: FontWeight.w500,
                           color: AppColors.onSurfaceVariant,
@@ -71,14 +73,14 @@ class _StartScreenState extends State<StartScreen> {
                               selected: _mode == QueueMode.nomor,
                               icon: Icons.confirmation_number,
                               title: 'Nomor',
-                              subtitle: 'Panggil pembeli dengan nomor urut',
+                              subtitle: 'Panggil dengan nomor urut',
                               onTap: () =>
                                   setState(() => _mode = QueueMode.nomor),
                               footer: _RangePills(
                                 selected: _mode == QueueMode.nomor
                                     ? _range
                                     : null,
-                                isPremium: isPremium,
+                                isLocked: controller.isLocked,
                                 onSelected: _onRange,
                               ),
                             ),
@@ -89,14 +91,14 @@ class _StartScreenState extends State<StartScreen> {
                               icon: Icons.badge,
                               title: 'Atas Nama',
                               subtitle:
-                                  'Panggil pembeli berdasarkan nama pesanan.',
+                                  'Panggil berdasarkan atas nama pesanan.',
                               onTap: () =>
                                   setState(() => _mode = QueueMode.atasNama),
                             ),
                           ],
                         ),
                       ),
-                      if (isPremium) ...[
+                      if (showPremiumNote) ...[
                         const SizedBox(height: 16),
                         const _PremiumNote(),
                       ],
@@ -139,9 +141,9 @@ class _StartScreenState extends State<StartScreen> {
   }
 
   Future<void> _onRange(QueueRange range) async {
-    if (range.requiresSubscription && !widget.controller.isPremium) {
+    if (widget.controller.isLocked(range)) {
       final unlocked = await showPaywall(context, widget.controller);
-      if (!mounted || !unlocked || !widget.controller.isPremium) return;
+      if (!mounted || !unlocked || widget.controller.isLocked(range)) return;
     }
     setState(() {
       _mode = QueueMode.nomor;
@@ -343,13 +345,13 @@ class _ModeCard extends StatelessWidget {
 class _RangePills extends StatelessWidget {
   const _RangePills({
     required this.selected,
-    required this.isPremium,
+    required this.isLocked,
     required this.onSelected,
   });
 
   /// Null while the Nomor card is not the chosen mode.
   final QueueRange? selected;
-  final bool isPremium;
+  final bool Function(QueueRange range) isLocked;
   final ValueChanged<QueueRange> onSelected;
 
   @override
@@ -365,7 +367,7 @@ class _RangePills extends StatelessWidget {
               child: _RangePill(
                 range: range,
                 selected: range == selected,
-                locked: range.requiresSubscription && !isPremium,
+                locked: isLocked(range),
                 onTap: () => onSelected(range),
               ),
             ),

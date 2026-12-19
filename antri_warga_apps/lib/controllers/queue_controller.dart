@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../config/app_features.dart';
 import '../models/billing_products.dart';
 import '../models/queue_item.dart';
 import '../models/queue_mode.dart';
@@ -18,10 +19,14 @@ class QueueController extends ChangeNotifier {
     required QueueStore store,
     required SubscriptionService subscription,
     required AudioAnnouncer audio,
+    this.subscriptionsEnabled = AppFeatures.subscriptions,
   }) : _store = store,
        _subscription = subscription,
        _audio = audio;
 
+  /// False while the app is free (`AppFeatures.subscriptions`): every range
+  /// is open and no paywall or subscription UI is shown.
+  final bool subscriptionsEnabled;
   final QueueStore _store;
   final SubscriptionService _subscription;
   final AudioAnnouncer _audio;
@@ -55,6 +60,10 @@ class QueueController extends ChangeNotifier {
   QueueRange get range => _range;
 
   bool get isPremium => _status.isActive;
+
+  /// Whether [range] needs a subscription the user does not have.
+  bool isLocked(QueueRange range) =>
+      subscriptionsEnabled && range.requiresSubscription && !_status.isActive;
 
   SubscriptionPlan? get activePlan => _status.isActive ? _status.plan : null;
 
@@ -99,7 +108,7 @@ class QueueController extends ChangeNotifier {
 
   /// Refuses a paid range unless the subscription is active.
   Future<RangeGate> selectRange(QueueRange range) async {
-    if (range.requiresSubscription && !_status.isActive) {
+    if (isLocked(range)) {
       return RangeGate.needsSubscription;
     }
     if (_range != range) {
@@ -254,7 +263,7 @@ class QueueController extends ChangeNotifier {
   }
 
   Future<void> _enforcePremiumRange() async {
-    if (!_range.requiresSubscription || _status.isActive) return;
+    if (!isLocked(_range)) return;
     _range = QueueRange.upTo20;
     _numbers = numberQueue(_range);
     await _clearNomorIfOutOfRange();

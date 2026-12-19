@@ -23,9 +23,12 @@ Build release (APK/AAB) hanya dijalankan kalau user memintanya secara eksplisit.
   - `nomor`: pilih rentang 1-N, daftar nomor dibuat otomatis.
   - `atasNama`: hanya input nama, maksimal 40 karakter, spasi dirapikan. Nama bisa dihapus dengan geser ke kiri.
 - **Rentang** (`QueueRange`): 10, 20, 100, 1000.
-  - Gratis sampai `QueueRange.freeLimit = 20`; di atas itu `requiresSubscription`.
   - Jangan tambah atau ubah rentang tanpa diminta.
-- **Langganan**: paket bulanan dan tahunan lewat Google Play / App Store (`in_app_purchase`).
+- **Aplikasi saat ini gratis**: `AppFeatures.subscriptions = false` (`lib/config/app_features.dart`). Semua rentang terbuka, tanpa gembok, paywall, atau catatan premium, dan `main.dart` memakai `DisabledSubscriptionService` (tidak konek ke Play Billing / App Store).
+  - Kode langganan sengaja **tidak dihapus** (paywall, `StoreSubscriptionService`, produk billing) untuk dipakai lagi nanti. Jangan hapus tanpa diminta.
+  - Gerbang rentang lewat `controller.isLocked(range)`, yang selalu false kalau `subscriptionsEnabled` false. Jangan cek `range.requiresSubscription` langsung di UI.
+- **Langganan (kalau flag dinyalakan)**: paket bulanan dan tahunan lewat Google Play / App Store (`in_app_purchase`).
+  - Gratis sampai `QueueRange.freeLimit = 20`; di atas itu `requiresSubscription`.
   - Kalau langganan tidak aktif, rentang premium otomatis turun ke 1-20 (`_enforcePremiumRange`).
 
 ## Alur layar
@@ -80,6 +83,7 @@ Build release (APK/AAB) hanya dijalankan kalau user memintanya secara eksplisit.
   - `FakeSubscriptionService` (`purchaseSucceeds`, `emit()`)
   - `ImmediateAnnouncer`
   - `GatedAnnouncer`
+- `QueueController` di test default-nya mengikuti `AppFeatures.subscriptions` (gratis). Test langganan memberi `subscriptionsEnabled: true` (lihat `pumpApp(tester, subscriptionsEnabled: true)`).
 - Widget test mulai dari StartScreen. Gunakan key:
   - Halaman awal: `btn-mulai-antrian`, `card-nomor`, `card-nama`, `range-<max>`.
   - Halaman antrian: `btn-ganti-mode`, `tile-<id>`, `dismiss-<id>`, `last-called-value`, `premium-note`.

@@ -15,11 +15,15 @@ void main() {
   late ImmediateAnnouncer audio;
   late QueueController controller;
 
-  Future<void> pumpApp(WidgetTester tester) async {
+  Future<void> pumpApp(
+    WidgetTester tester, {
+    bool subscriptionsEnabled = false,
+  }) async {
     controller = QueueController(
       store: store,
       subscription: subscription,
       audio: audio,
+      subscriptionsEnabled: subscriptionsEnabled,
     );
     await controller.init();
     await tester.pumpWidget(AntriApp(controller: controller));
@@ -99,10 +103,7 @@ void main() {
     await pumpApp(tester);
 
     expect(find.text('Mulai Antrian'), findsWidgets);
-    expect(
-      find.text('Pilih jenis antrian untuk warung hari ini'),
-      findsOneWidget,
-    );
+    expect(find.text('Pilih jenis antrian untuk hari ini'), findsOneWidget);
 
     await startQueue(tester);
 
@@ -131,16 +132,47 @@ void main() {
     await tester.tap(find.byKey(const Key('btn-ganti-mode')));
     await tester.pumpAndSettle();
 
+    expect(find.text('Pilih jenis antrian untuk hari ini'), findsOneWidget);
+  });
+
+  testWidgets('free app: every range is open without a paywall', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+
+    expect(find.byIcon(Icons.lock), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('range-1000')));
+    await tester.pumpAndSettle();
+    expect(find.text('Antrian besar butuh langganan'), findsNothing);
+    expect(find.byKey(const Key('premium-note')), findsNothing);
+    await startQueue(tester);
+
+    expect(controller.range, QueueRange.upTo1000);
+    expect(store.range, QueueRange.upTo1000);
+    expect(find.text('Mode: Nomor 1-1000'), findsOneWidget);
+  });
+
+  test('free app keeps a saved range above 20 on start', () async {
+    store.range = QueueRange.upTo100;
+    controller = QueueController(
+      store: store,
+      subscription: subscription,
+      audio: ImmediateAnnouncer(),
+      subscriptionsEnabled: false,
+    );
+    await controller.init();
+
+    expect(controller.range, QueueRange.upTo100);
     expect(
-      find.text('Pilih jenis antrian untuk warung hari ini'),
-      findsOneWidget,
+      await controller.selectRange(QueueRange.upTo1000),
+      RangeGate.applied,
     );
   });
 
   testWidgets('1-20 is free, 1-100 opens the paywall when not subscribed', (
     tester,
   ) async {
-    await pumpApp(tester);
+    await pumpApp(tester, subscriptionsEnabled: true);
 
     await tester.tap(find.byKey(const ValueKey('range-20')));
     await tester.pumpAndSettle();
@@ -160,7 +192,7 @@ void main() {
     tester,
   ) async {
     subscription.purchaseSucceeds = true;
-    await pumpApp(tester);
+    await pumpApp(tester, subscriptionsEnabled: true);
 
     await tester.tap(find.byKey(const ValueKey('range-100')));
     await tester.pumpAndSettle();
@@ -222,6 +254,7 @@ void main() {
         ),
       ),
       audio: ImmediateAnnouncer(),
+      subscriptionsEnabled: true,
     );
     await controller.init();
 
@@ -240,6 +273,7 @@ void main() {
         store: store,
         subscription: subscription,
         audio: ImmediateAnnouncer(),
+        subscriptionsEnabled: true,
       );
       await controller.init();
       var notified = 0;
